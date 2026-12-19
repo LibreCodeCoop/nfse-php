@@ -20,6 +20,8 @@ final readonly class EnvironmentConfig
 {
     public const SCHEMA_RELEASE_PRODUCTION_20260209 = '20260209';
     public const SCHEMA_RELEASE_RESTRICTED_20261020 = '20261020';
+    /** NT009 DPS layout 1.02, live in production-restricted since 2026-12-01. */
+    public const SCHEMA_RELEASE_RESTRICTED_20261208 = '20261208';
 
     private const BASE_URL_PROD    = 'https://sefin.nfse.gov.br/SefinNacional';
     private const BASE_URL_SANDBOX = 'https://sefin.producaorestrita.nfse.gov.br/SefinNacional';
@@ -38,11 +40,12 @@ final readonly class EnvironmentConfig
         }
 
         $release = $dpsSchemaRelease ?? ($sandboxMode
-            ? self::SCHEMA_RELEASE_RESTRICTED_20261020
+            ? self::SCHEMA_RELEASE_RESTRICTED_20261208
             : self::SCHEMA_RELEASE_PRODUCTION_20260209);
         if (!in_array($release, [
             self::SCHEMA_RELEASE_PRODUCTION_20260209,
             self::SCHEMA_RELEASE_RESTRICTED_20261020,
+            self::SCHEMA_RELEASE_RESTRICTED_20261208,
         ], true)) {
             throw new \InvalidArgumentException('Unsupported SEFIN DPS schema release.');
         }

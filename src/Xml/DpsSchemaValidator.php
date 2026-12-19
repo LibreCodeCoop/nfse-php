@@ -18,11 +18,15 @@ use LibreCodeCoop\NfsePHP\Config\EnvironmentConfig;
 final class DpsSchemaValidator
 {
     public const SCHEMA_VERSION = '1.01';
+    public const SCHEMA_VERSION_1_02 = '1.02';
 
     /** @var list<string> */
     public const SUPPORTED_SCHEMA_VERSIONS = [
         self::SCHEMA_VERSION,
+        self::SCHEMA_VERSION_1_02,
     ];
+
+    private readonly string $effectiveVersion;
 
     public function __construct(
         private readonly ?string $schemaPath = null,
@@ -32,6 +36,7 @@ final class DpsSchemaValidator
         if (!in_array($this->schemaRelease, [
             EnvironmentConfig::SCHEMA_RELEASE_PRODUCTION_20260209,
             EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
+            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208,
         ], true)) {
             throw new \InvalidArgumentException('Unsupported NFS-e schema release.');
         }
@@ -41,6 +46,14 @@ final class DpsSchemaValidator
                 . '. Supported versions: ' . implode(', ', self::SUPPORTED_SCHEMA_VERSIONS),
             );
         }
+        // Each release ships exactly one DPS layout version.
+        $expected = $this->schemaRelease === EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208
+            ? self::SCHEMA_VERSION_1_02
+            : self::SCHEMA_VERSION;
+        if ($this->schemaVersion !== self::SCHEMA_VERSION && $this->schemaVersion !== $expected) {
+            throw new \InvalidArgumentException('NFS-e schema version does not match the selected release.');
+        }
+        $this->effectiveVersion = $expected;
     }
 
     /**
@@ -78,15 +91,19 @@ final class DpsSchemaValidator
 
     private function resolvedSchemaPath(): string
     {
+        $suffix = match ($this->schemaRelease) {
+            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020 => '-20261020',
+            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208 => '-20261208',
+            default => '',
+        };
+
         return $this->schemaPath
             ?? dirname(__DIR__, 2)
                 . '/references/schemas/nfse/'
-                . $this->schemaVersion
-                . ($this->schemaRelease === EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020
-                    ? '-20261020'
-                    : '')
+                . $this->effectiveVersion
+                . $suffix
                 . '/DPS_v'
-                . $this->schemaVersion
+                . $this->effectiveVersion
                 . '.xsd';
     }
 
