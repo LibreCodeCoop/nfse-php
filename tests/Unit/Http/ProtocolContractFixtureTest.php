@@ -35,6 +35,8 @@ final class ProtocolContractFixtureTest extends TestCase
             environment: new EnvironmentConfig(
                 sandboxMode: true,
                 baseUrl: 'https://sefin.invalid.test/SefinNacional',
+                // Transport contract fixtures predate layout 1.02 (no indDest).
+                dpsSchemaRelease: EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
             ),
             cert: $this->certificate(),
             secretStore: new NoOpSecretStore(),
@@ -302,6 +304,8 @@ final class ProtocolContractFixtureTest extends TestCase
             environment: new EnvironmentConfig(
                 sandboxMode: true,
                 baseUrl: 'https://sefin.invalid.test/SefinNacional',
+                // Transport contract fixtures predate layout 1.02 (no indDest).
+                dpsSchemaRelease: EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
             ),
             cert: $this->certificate(),
             secretStore: new NoOpSecretStore(),

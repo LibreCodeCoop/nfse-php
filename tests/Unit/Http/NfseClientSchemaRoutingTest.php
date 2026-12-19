@@ -110,7 +110,7 @@ final class NfseClientSchemaRoutingTest extends TestCase
     {
         return [
             'production 20260209' => [false, EnvironmentConfig::SCHEMA_RELEASE_PRODUCTION_20260209],
-            'restricted 20261020' => [true, EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020],
+            'restricted 20261208' => [true, EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208],
         ];
     }
 }
