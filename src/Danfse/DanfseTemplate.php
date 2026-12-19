@@ -218,7 +218,8 @@ final class DanfseTemplate
             // When indDest=1, never override that with a name or inferred
             // equality. Only legacy XML lacking indDest uses identity
             // comparison as a presentation fallback.
-            'destinatario_mesmo_tomador' => match ($this->val($infDps, 'IBSCBS', 'indDest')) {
+            // Layout 1.02 moves indDest to the infDPS root.
+            'destinatario_mesmo_tomador' => match ($this->val($infDps, 'indDest') !== '' ? $this->val($infDps, 'indDest') : $this->val($infDps, 'IBSCBS', 'indDest')) {
                 '0' => true,
                 '1' => false,
                 default => $dest !== [] && $this->samePerson($dest, $toma),

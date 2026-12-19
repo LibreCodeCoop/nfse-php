@@ -533,6 +533,18 @@ class DanfseTemplateTest extends TestCase
         self::assertStringNotContainsString('DESTINATÁRIO DA OPERAÇÃO NÃO IDENTIFICADO', $html);
     }
 
+    public function testLayout102RootIndDestIsRead(): void
+    {
+        $nfse = $this->fixtureNfseData();
+        $dps = & $nfse['infNFSe']['DPS']['infDPS'];
+        unset($dps['IBSCBS']['indDest'], $dps['IBSCBS']['dest']);
+        $dps['indDest'] = '0';
+        self::assertTrue((new DanfseTemplate())->buildData($nfse)['destinatario_mesmo_tomador']);
+
+        $dps['indDest'] = '1';
+        self::assertFalse((new DanfseTemplate())->buildData($nfse)['destinatario_mesmo_tomador']);
+    }
+
     public function testOfficialIndDestOnePreventsIncorrectSameTakerSuppression(): void
     {
         $nfse = $this->fixtureNfseData();
