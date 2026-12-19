@@ -75,6 +75,7 @@ final class RestrictedLayout102DpsSchemaTest extends TestCase
         // E0008: dhEmi must not be later than SEFIN's processing time.
         self::assertLessThanOrEqual($before - 55, $emitted);
         self::assertGreaterThanOrEqual($before - 65, $emitted);
+        self::assertSame('-03:00', substr($this->xpath($xml)->evaluate('string(/nfse:DPS/nfse:infDPS/nfse:dhEmi)'), -6));
     }
 
     private function xpath(string $xml): \DOMXPath

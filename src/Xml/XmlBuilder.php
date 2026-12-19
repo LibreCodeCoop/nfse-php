@@ -890,7 +890,9 @@ class XmlBuilder
 
     private function formattedEmissionDateTime(): string
     {
-        return (new \DateTimeImmutable())
+        // Brasília offset: SEFIN compares dhEmi with its own local processing
+        // time and refused a correct UTC (+00:00) stamp with E0008.
+        return (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))
             ->modify('-' . self::EMISSION_CLOCK_SKEW_SECONDS . ' seconds')
             ->format('Y-m-d\\TH:i:sP');
     }
