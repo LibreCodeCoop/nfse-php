@@ -881,9 +881,18 @@ class XmlBuilder
         return $tribFed;
     }
 
+    /**
+     * SEFIN refuses a dhEmi later than its own processing time (E0008). Its
+     * clock was observed a few seconds behind NTP-synchronized hosts, so the
+     * emission time is stamped slightly in the past.
+     */
+    private const EMISSION_CLOCK_SKEW_SECONDS = 60;
+
     private function formattedEmissionDateTime(): string
     {
-        return (new \DateTimeImmutable())->format('Y-m-d\\TH:i:sP');
+        return (new \DateTimeImmutable())
+            ->modify('-' . self::EMISSION_CLOCK_SKEW_SECONDS . ' seconds')
+            ->format('Y-m-d\\TH:i:sP');
     }
 
     private function hasTotalTributosPercentuais(DpsData $dps): bool

@@ -66,6 +66,17 @@ final class RestrictedLayout102DpsSchemaTest extends TestCase
         self::assertSame([], (new DpsSchemaValidator())->validate($xml));
     }
 
+    public function testEmissionTimeLeavesMarginForGatewayClock(): void
+    {
+        $before = time();
+        $xml = (new XmlBuilder())->buildDps($this->syntheticDps(), self::RELEASE);
+        $emitted = strtotime($this->xpath($xml)->evaluate('string(/nfse:DPS/nfse:infDPS/nfse:dhEmi)'));
+        self::assertIsInt($emitted);
+        // E0008: dhEmi must not be later than SEFIN's processing time.
+        self::assertLessThanOrEqual($before - 55, $emitted);
+        self::assertGreaterThanOrEqual($before - 65, $emitted);
+    }
+
     private function xpath(string $xml): \DOMXPath
     {
         $document = new \DOMDocument();
