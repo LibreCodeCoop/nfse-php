@@ -48,6 +48,8 @@ final class InjectableTransportTest extends TestCase
             environment: new EnvironmentConfig(
                 sandboxMode: true,
                 baseUrl: 'https://sefin.invalid.test/SefinNacional',
+                // Transport contract fixtures predate layout 1.02 (no indDest).
+                dpsSchemaRelease: EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
             ),
             cert: new CertConfig(
                 cnpj: '11222333000181',
@@ -105,6 +107,8 @@ final class InjectableTransportTest extends TestCase
             environment: new EnvironmentConfig(
                 sandboxMode: true,
                 baseUrl: 'https://sefin.invalid.test/SefinNacional',
+                // Transport contract fixtures predate layout 1.02 (no indDest).
+                dpsSchemaRelease: EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
             ),
             cert: new CertConfig(
                 cnpj: '11222333000181',
@@ -213,6 +217,8 @@ final class InjectableTransportTest extends TestCase
             environment: new EnvironmentConfig(
                 sandboxMode: true,
                 baseUrl: 'https://sefin.invalid.test/SefinNacional',
+                // Transport contract fixtures predate layout 1.02 (no indDest).
+                dpsSchemaRelease: EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
             ),
             cert: new CertConfig(
                 cnpj: '11222333000181',

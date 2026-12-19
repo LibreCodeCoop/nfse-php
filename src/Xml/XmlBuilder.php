@@ -21,6 +21,8 @@ class XmlBuilder
     private const XSD_NAMESPACE = 'http://www.sped.fazenda.gov.br/nfse';
     private const XSD_SCHEMA    = 'http://www.sped.fazenda.gov.br/nfse DPS_v1.01.xsd';
     private const DPS_VERSION   = '1.01';
+    private const XSD_SCHEMA_1_02 = 'http://www.sped.fazenda.gov.br/nfse DPS_v1.02.xsd';
+    private const DPS_VERSION_1_02 = '1.02';
 
     /**
      * Return a review-only NT009 XML preview; never substitute for buildDps().
@@ -40,9 +42,16 @@ class XmlBuilder
     ): string {
         $restricted = match ($schemaRelease) {
             EnvironmentConfig::SCHEMA_RELEASE_PRODUCTION_20260209 => false,
-            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020 => true,
+            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
+            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208 => true,
             default => throw new \InvalidArgumentException('Unsupported DPS schema release.'),
         };
+        // Layout 1.02 (NT009, production-restricted 2026-12-08 bundle) keeps the
+        // October groups but moves indDest from IBSCBS to the infDPS root.
+        $layout102 = $schemaRelease === EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208;
+        if ($layout102 && $dps->ibsCbsIndDest === null) {
+            throw new \InvalidArgumentException('DPS layout 1.02 requires indDest.');
+        }
 
         if ($restricted && $dps->ibsCbsFinalidade !== null && $dps->ibsCbsFinalidade !== 0) {
             throw new \InvalidArgumentException(
@@ -64,8 +73,8 @@ class XmlBuilder
         $competenceDate = $dps->dataCompetencia ?: substr($emissionDateTime, 0, 10);
 
         $root = $doc->createElementNS(self::XSD_NAMESPACE, 'DPS');
-        $root->setAttribute('versao', self::DPS_VERSION);
-        $root->setAttribute('xsi:schemaLocation', self::XSD_SCHEMA);
+        $root->setAttribute('versao', $layout102 ? self::DPS_VERSION_1_02 : self::DPS_VERSION);
+        $root->setAttribute('xsi:schemaLocation', $layout102 ? self::XSD_SCHEMA_1_02 : self::XSD_SCHEMA);
         $root->setAttribute('xmlns:xsi', 'http://www.w3.org/2001/XMLSchema-instance');
         $doc->appendChild($root);
 
@@ -116,11 +125,16 @@ class XmlBuilder
             $infDps->appendChild($this->buildToma($doc, $dps));
         }
 
+        if ($layout102) {
+            // indDest=0: the taker is the recipient (no dest group).
+            $infDps->appendChild($doc->createElement('indDest', (string) $dps->ibsCbsIndDest));
+        }
+
         $infDps->appendChild($this->buildServico($doc, $dps, $restricted));
         $infDps->appendChild($this->buildValores($doc, $dps));
 
         if ($this->hasIbsCbsConfiguration($dps)) {
-            $infDps->appendChild($this->buildIbsCbs($doc, $dps, $restricted));
+            $infDps->appendChild($this->buildIbsCbs($doc, $dps, $restricted, $layout102));
         }
 
         return $doc->saveXML() ?: '';
@@ -150,7 +164,7 @@ class XmlBuilder
         return $subst;
     }
 
-    private function buildIbsCbs(\DOMDocument $doc, DpsData $dps, bool $restricted): \DOMElement
+    private function buildIbsCbs(\DOMDocument $doc, DpsData $dps, bool $restricted, bool $layout102 = false): \DOMElement
     {
         $missing = [];
 
@@ -194,7 +208,9 @@ class XmlBuilder
         }
 
         $ibsCbs->appendChild($doc->createElement('cIndOp', $dps->ibsCbsCodigoIndicadorOperacao));
-        $ibsCbs->appendChild($doc->createElement('indDest', (string) $dps->ibsCbsIndDest));
+        if (!$layout102) {
+            $ibsCbs->appendChild($doc->createElement('indDest', (string) $dps->ibsCbsIndDest));
+        }
 
         $valores = $doc->createElement('valores');
         $trib = $doc->createElement('trib');
@@ -865,9 +881,20 @@ class XmlBuilder
         return $tribFed;
     }
 
+    /**
+     * SEFIN refuses a dhEmi later than its own processing time (E0008). Its
+     * clock was observed a few seconds behind NTP-synchronized hosts, so the
+     * emission time is stamped slightly in the past.
+     */
+    private const EMISSION_CLOCK_SKEW_SECONDS = 60;
+
     private function formattedEmissionDateTime(): string
     {
-        return (new \DateTimeImmutable())->format('Y-m-d\\TH:i:sP');
+        // Brasília offset: SEFIN compares dhEmi with its own local processing
+        // time and refused a correct UTC (+00:00) stamp with E0008.
+        return (new \DateTimeImmutable('now', new \DateTimeZone('America/Sao_Paulo')))
+            ->modify('-' . self::EMISSION_CLOCK_SKEW_SECONDS . ' seconds')
+            ->format('Y-m-d\\TH:i:sP');
     }
 
     private function hasTotalTributosPercentuais(DpsData $dps): bool

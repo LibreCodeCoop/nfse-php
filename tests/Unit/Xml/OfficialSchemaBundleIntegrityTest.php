@@ -41,6 +41,30 @@ final class OfficialSchemaBundleIntegrityTest extends TestCase
         'xmldsig-core-schema.xsd' => 'c4e034bf7de2a1a325b1b901bbf8bbfb2adc63df',
     ];
 
+    /** @var array<string, string> */
+    private const EXPECTED_DECEMBER_RESTRICTED_GIT_BLOBS = [
+        'CNC_v1.00.xsd' => '9d5dd60a23a8d7df082df9ac027e5fcfe0e9f806',
+        'DPS_v1.02.xsd' => '06ad350807c430c656c80cace412197e191158c0',
+        'NFSe_v1.02.xsd' => '1e73d3293e6dc79718cf7c6fc270a6362885f60c',
+        'evento_v1.02.xsd' => 'ea11565e21575bfc09660e692921c9f18d0003da',
+        'pedRegEvento_v1.02.xsd' => '40ca5f40caccaece5474e1db21bcb956ca3fee33',
+        'tiposCnc_v1.02.xsd' => '8b775bcbeaed4a05ee476cb124dded034a495d58',
+        'tiposComplexos_v1.02.xsd' => 'b2a41f763707610237dde5d2e6562c18e812ded8',
+        'tiposEventos_v1.02.xsd' => '2de5b335824d5c5a4bfe837d8e56b2f3d5a368a2',
+        'tiposSimples_v1.02.xsd' => '7ef18b88278af78d2c79733e65a98a923ac961de',
+        'xmldsig-core-schema.xsd' => 'c4e034bf7de2a1a325b1b901bbf8bbfb2adc63df',
+    ];
+
+    public function testDecemberRestrictedSchemaFilesMatchOfficialSnapshot(): void
+    {
+        $directory = dirname(__DIR__, 3) . '/references/schemas/nfse/1.02-20261208';
+        foreach (self::EXPECTED_DECEMBER_RESTRICTED_GIT_BLOBS as $file => $expectedBlob) {
+            $contents = file_get_contents($directory . '/' . $file);
+            self::assertIsString($contents);
+            self::assertSame($expectedBlob, sha1('blob ' . strlen($contents) . "\0" . $contents), $file);
+        }
+    }
+
     public function testOctoberRestrictedSchemaFilesMatchOfficialSnapshot(): void
     {
         $directory = dirname(__DIR__, 3) . '/references/schemas/nfse/1.01-20261020';

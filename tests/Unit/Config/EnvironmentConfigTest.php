@@ -39,7 +39,7 @@ class EnvironmentConfigTest extends TestCase
     public function testDefaultDpsSchemaReleaseFollowsSelectedSefinEnvironment(): void
     {
         self::assertSame(
-            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020,
+            EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208,
             (new EnvironmentConfig(sandboxMode: true))->dpsSchemaRelease,
         );
         self::assertSame(
