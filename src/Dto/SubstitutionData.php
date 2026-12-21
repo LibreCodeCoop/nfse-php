@@ -7,6 +7,8 @@ declare(strict_types=1);
 
 namespace LibreCodeCoop\NfsePHP\Dto;
 
+use LibreCodeCoop\NfsePHP\Support\AccessKey;
+
 /**
  * Official National NFS-e substitution reference embedded in a replacement DPS.
  *
@@ -17,7 +19,7 @@ namespace LibreCodeCoop\NfsePHP\Dto;
 final readonly class SubstitutionData
 {
     /**
-     * @param string $chaveNfseSubstituida 50-digit access key of the NFS-e being replaced.
+     * @param string $chaveNfseSubstituida 50-character access key (TSChaveNFSe) of the NFS-e being replaced.
      * @param string $codigoMotivo Official substitution reason: 01-05 or 99.
      * @param string $descricaoMotivo Optional 15-255 character explanation.
      */
@@ -26,9 +28,7 @@ final readonly class SubstitutionData
         public string $codigoMotivo,
         public string $descricaoMotivo = '',
     ) {
-        if (preg_match('/^\d{50}$/', $this->chaveNfseSubstituida) !== 1) {
-            throw new \InvalidArgumentException('Substituted NFS-e access key must contain exactly 50 digits.');
-        }
+        AccessKey::assertValid($this->chaveNfseSubstituida, 'Substituted NFS-e access key');
 
         if (!in_array($this->codigoMotivo, ['01', '02', '03', '04', '05', '99'], true)) {
             throw new \InvalidArgumentException('Substitution reason code must be 01, 02, 03, 04, 05 or 99.');

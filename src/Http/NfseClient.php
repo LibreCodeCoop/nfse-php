@@ -35,6 +35,7 @@ use LibreCodeCoop\NfsePHP\Support\DpsIdentifier;
 use LibreCodeCoop\NfsePHP\Support\GzipBase64;
 use LibreCodeCoop\NfsePHP\Xml\DecisionNfseBuilder;
 use LibreCodeCoop\NfsePHP\Xml\DpsSigner;
+use LibreCodeCoop\NfsePHP\Xml\EventXmlBuilder;
 use LibreCodeCoop\NfsePHP\Xml\XmlBuilder;
 
 /**
@@ -45,6 +46,9 @@ use LibreCodeCoop\NfsePHP\Xml\XmlBuilder;
  */
 class NfseClient implements NfseClientInterface, CancellationClientInterface, DecisionNfseIssuerInterface, DpsLookupInterface, EventLookupInterface, EventRegistrationInterface
 {
+    /** Upper bound for a decoded event XML returned by SEFIN. */
+    private const MAX_EVENT_XML_BYTES = 2_000_000;
+
     private readonly string $baseUrl;
     private readonly XmlSignerInterface $signer;
     private readonly DanfseGenerator $danfseGenerator;
@@ -57,7 +61,9 @@ class NfseClient implements NfseClientInterface, CancellationClientInterface, De
         ?XmlSignerInterface $signer = null,
         ?DanfseGenerator $danfseGenerator = null,
         ?HttpTransportInterface $transport = null,
+        private readonly string $versaoAplicativo = EventXmlBuilder::DEFAULT_APPLICATION_VERSION,
     ) {
+        EventXmlBuilder::assertApplicationVersion($versaoAplicativo);
         $this->baseUrl         = $environment->baseUrl;
         $this->signer          = $signer ?? new DpsSigner($secretStore);
         $this->danfseGenerator = $danfseGenerator ?? new DanfseGenerator();
@@ -232,11 +238,7 @@ class NfseClient implements NfseClientInterface, CancellationClientInterface, De
             );
         }
 
-        return new EventRegistrationData(
-            accepted: (bool) ($body['sucesso'] ?? true),
-            httpStatus: $httpStatus,
-            response: $body,
-        );
+        return $this->parseEventRegistrationResponse($httpStatus, $body);
     }
 
     public function cancel(string $chaveAcesso, string $motivo): bool
@@ -422,30 +424,54 @@ class NfseClient implements NfseClientInterface, CancellationClientInterface, De
 
     private function buildCancelEventXml(string $chaveAcesso, string $codigoMotivo, string $motivo): string
     {
-        $doc = new \DOMDocument('1.0', 'UTF-8');
-        $doc->formatOutput = false;
+        return (new EventXmlBuilder($this->environment->dpsSchemaRelease, $this->versaoAplicativo))
+            ->buildCancellation(
+                $chaveAcesso,
+                $this->cert->cnpj,
+                $codigoMotivo,
+                $motivo,
+                $this->environment->sandboxMode ? 2 : 1,
+            );
+    }
 
-        $root = $doc->createElementNS('http://www.sped.fazenda.gov.br/nfse', 'pedRegEvento');
-        $root->setAttribute('versao', '1.01');
-        $doc->appendChild($root);
+    /**
+     * The documented SEFIN answer to POST /nfse/{chave}/eventos is HTTP 201
+     * with tipoAmbiente, versaoAplicativo, dataHoraProcessamento and
+     * eventoXmlGZipB64 (the registered "evento" XML); it has no "sucesso"
+     * field. A 2xx without an explicit sucesso=false is an accepted event.
+     *
+     * The event XML is decoded with a size bound. A missing or undecodable
+     * copy does not turn an accepted registration into a failure: callers can
+     * still recover the event through queryEvent().
+     *
+     * @param array<string, mixed> $body
+     */
+    private function parseEventRegistrationResponse(int $httpStatus, array $body): EventRegistrationData
+    {
+        $eventXml = null;
+        $encoded = $body['eventoXmlGZipB64'] ?? null;
+        if (is_string($encoded) && $encoded !== '' && strlen($encoded) <= self::MAX_EVENT_XML_BYTES * 2) {
+            try {
+                $decoded = GzipBase64::decode($encoded, 'SEFIN registered event XML', self::MAX_EVENT_XML_BYTES);
+                $eventXml = trim($decoded) === '' ? null : $decoded;
+            } catch (NetworkException) {
+                $eventXml = null;
+            }
+        }
 
-        $infPedReg = $doc->createElement('infPedReg');
-        $infPedReg->setAttribute('Id', 'PRE' . $chaveAcesso . '101101');
-        $root->appendChild($infPedReg);
+        $scalar = static fn (string $field): ?string => isset($body[$field]) && is_scalar($body[$field])
+            ? (string) $body[$field]
+            : null;
 
-        $infPedReg->appendChild($doc->createElement('tpAmb', $this->environment->sandboxMode ? '2' : '1'));
-        $infPedReg->appendChild($doc->createElement('verAplic', 'akaunting-nfse'));
-        $infPedReg->appendChild($doc->createElement('dhEvento', (new \DateTimeImmutable())->format('Y-m-d\\TH:i:sP')));
-        $infPedReg->appendChild($doc->createElement('CNPJAutor', $this->cert->cnpj));
-        $infPedReg->appendChild($doc->createElement('chNFSe', $chaveAcesso));
-
-        $e101101 = $doc->createElement('e101101');
-        $e101101->appendChild($doc->createElement('xDesc', 'Cancelamento de NFS-e'));
-        $e101101->appendChild($doc->createElement('cMotivo', $codigoMotivo));
-        $e101101->appendChild($doc->createElement('xMotivo', $motivo));
-        $infPedReg->appendChild($e101101);
-
-        return $doc->saveXML($doc->documentElement) ?: '';
+        return new EventRegistrationData(
+            accepted: (bool) ($body['sucesso'] ?? true),
+            httpStatus: $httpStatus,
+            response: $body,
+            eventXml: $eventXml,
+            tipoAmbiente: $scalar('tipoAmbiente'),
+            versaoAplicativo: $scalar('versaoAplicativo'),
+            dataHoraProcessamento: $scalar('dataHoraProcessamento'),
+        );
     }
 
     private function assertCancellationReason(string $codigoMotivo, string $motivo): void

@@ -11,6 +11,7 @@ use LibreCodeCoop\NfsePHP\Domain\OfficialDomainCatalog;
 use LibreCodeCoop\NfsePHP\Dto\DpsData;
 use LibreCodeCoop\NfsePHP\Dto\Nt009DpsPreview;
 use LibreCodeCoop\NfsePHP\Dto\Nt009DpsPreviewData;
+use LibreCodeCoop\NfsePHP\Support\AccessKey;
 
 /**
  * Structural preview from official NT009 Annex VI, NOT a validated emitter.
@@ -415,9 +416,9 @@ final class Nt009DpsPreviewBuilder
             throw new \InvalidArgumentException('NT009 ' . $group . ' allows at most 99 refNFSe keys');
         }
         foreach ($keys as $key) {
-            if (!is_string($key) || mb_strlen($key) !== 50 || preg_match('/\p{Cc}/u', $key) !== 0) {
+            if (!is_string($key) || !AccessKey::isValid($key)) {
                 throw new \InvalidArgumentException(
-                    'NT009 ' . $group . '/refNFSe must contain 50 valid characters'
+                    'NT009 ' . $group . '/refNFSe must contain 50 valid access-key characters (TSChaveNFSe)'
                 );
             }
         }

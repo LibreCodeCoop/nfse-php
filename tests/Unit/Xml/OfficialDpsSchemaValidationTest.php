@@ -253,6 +253,19 @@ final class OfficialDpsSchemaValidationTest extends TestCase
         self::assertNotSame([], $this->validator->validate($invalidXml));
     }
 
+    public function testAllFederalRetentionsTogetherMatchOfficialSchemaOrder(): void
+    {
+        $xml = $this->builder->buildDps($this->makeDps(
+            federalPiscofinsSituacaoTributaria: '1',
+            federalPiscofinsTipoRetencao: '3',
+            federalValorIrrf: '15.00',
+            federalValorCsll: '46.50',
+            federalValorCp: '110.00',
+        ));
+
+        self::assertSame([], $this->validator->validate($xml));
+    }
+
     public function testValidatorReportsMalformedXml(): void
     {
         $errors = $this->validator->validate('<DPS>');
@@ -279,6 +292,11 @@ final class OfficialDpsSchemaValidationTest extends TestCase
         ?SubstitutionData $substituicao = null,
         ?DeductionReductionData $deducaoReducao = null,
         ?MunicipalBenefitData $beneficioMunicipal = null,
+        string $federalPiscofinsSituacaoTributaria = '',
+        string $federalPiscofinsTipoRetencao = '',
+        string $federalValorIrrf = '',
+        string $federalValorCsll = '',
+        string $federalValorCp = '',
     ): DpsData {
         return new DpsData(
             // Synthetic approximate-tax disclosure for isolated XML contract tests.
@@ -318,6 +336,11 @@ final class OfficialDpsSchemaValidationTest extends TestCase
             substituicao: $substituicao,
             deducaoReducao: $deducaoReducao,
             beneficioMunicipal: $beneficioMunicipal,
+            federalPiscofinsSituacaoTributaria: $federalPiscofinsSituacaoTributaria,
+            federalPiscofinsTipoRetencao: $federalPiscofinsTipoRetencao,
+            federalValorIrrf: $federalValorIrrf,
+            federalValorCsll: $federalValorCsll,
+            federalValorCp: $federalValorCp,
         );
     }
 }

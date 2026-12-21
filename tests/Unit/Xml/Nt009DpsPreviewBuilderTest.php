@@ -1242,7 +1242,7 @@ final class Nt009DpsPreviewBuilderTest extends TestCase
 
     public function testNt009AddsRemainingOptionalAnnexViGroupsInDocumentOrder(): void
     {
-        $invoice = str_repeat('A', 50);
+        $invoice = '35503081212ABC345DEF6780000000000001262612345A1B23';
         $draft = $this->builder->previewNt009Dps(
             $this->makeDps(),
             new Nt009DpsPreviewData(
