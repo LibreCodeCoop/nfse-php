@@ -9,6 +9,7 @@ namespace LibreCodeCoop\NfsePHP\Tests\Unit\Dto;
 
 use LibreCodeCoop\NfsePHP\Dto\SubstitutionData;
 use LibreCodeCoop\NfsePHP\Tests\TestCase;
+use LibreCodeCoop\NfsePHP\Tests\Unit\Support\AccessKeyTest;
 
 final class SubstitutionDataTest extends TestCase
 {
@@ -27,9 +28,23 @@ final class SubstitutionDataTest extends TestCase
     public function testRejectsInvalidAccessKey(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('exactly 50 digits');
+        $this->expectExceptionMessage('exactly 50 characters');
 
         new SubstitutionData('ACCESS-KEY', '01');
+    }
+
+    public function testAcceptsAlphanumericLayout102AccessKey(): void
+    {
+        $data = new SubstitutionData(AccessKeyTest::ALPHANUMERIC_KEY, '01');
+
+        self::assertSame(AccessKeyTest::ALPHANUMERIC_KEY, $data->chaveNfseSubstituida);
+    }
+
+    public function testRejectsLowercaseAccessKey(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        new SubstitutionData(strtolower(AccessKeyTest::ALPHANUMERIC_KEY), '01');
     }
 
     public function testRejectsUnknownReasonCode(): void

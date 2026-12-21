@@ -10,6 +10,7 @@ namespace LibreCodeCoop\NfsePHP\Xml;
 use LibreCodeCoop\NfsePHP\Config\EnvironmentConfig;
 use LibreCodeCoop\NfsePHP\Dto\DecisionIssuerAddressData;
 use LibreCodeCoop\NfsePHP\Dto\DecisionNfseData;
+use LibreCodeCoop\NfsePHP\Support\AccessKey;
 
 /**
  * Builds the complete unsigned NFS-e required by the decision bypass.
@@ -85,19 +86,10 @@ final class DecisionNfseBuilder
         return $document->saveXML() ?: '';
     }
 
+    /** @see AccessKey::checkDigit() */
     public static function accessKeyCheckDigit(string $base): int
     {
-        if (preg_match('/^\d{49}$/', $base) !== 1) {
-            throw new \InvalidArgumentException('NFS-e access-key base must contain exactly 49 digits.');
-        }
-        $sum = 0;
-        $weight = 2;
-        for ($i = strlen($base) - 1; $i >= 0; --$i) {
-            $sum += ((int) $base[$i]) * $weight;
-            $weight = $weight === 9 ? 2 : $weight + 1;
-        }
-        $remainder = $sum % 11;
-        return $remainder <= 1 ? 0 : 11 - $remainder;
+        return AccessKey::checkDigit($base);
     }
 
     private function identifier(DecisionNfseData $data, string $dhEmi): string
