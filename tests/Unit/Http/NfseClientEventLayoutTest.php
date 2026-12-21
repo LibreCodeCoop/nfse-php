@@ -94,6 +94,41 @@ final class NfseClientEventLayoutTest extends TestCase
         self::assertStringContainsString('<verAplic>LibreFinance 2.1</verAplic>', $this->sentEventXml($transport));
     }
 
+    /**
+     * @return array<string, array{string}>
+     */
+    public static function applicationVersionsOutsideTsString(): array
+    {
+        return [
+            'em dash' => ["app\u{2014}1"],
+            'line feed' => ["app\n1"],
+            'trailing space' => ['app 1 '],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('applicationVersionsOutsideTsString')]
+    public function testRejectsApplicationVersionOutsideTheTsStringCharacters(string $version): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('verAplic');
+
+        $this->client(new EnvironmentConfig(sandboxMode: true), new FakeHttpTransport(), $version);
+    }
+
+    public function testAcceptsLatin1ApplicationVersion(): void
+    {
+        $transport = new FakeHttpTransport($this->registeredEventResponse(AccessKeyTest::NUMERIC_KEY));
+        $client = $this->client(
+            new EnvironmentConfig(sandboxMode: true, baseUrl: 'https://stub.invalid/SefinNacional'),
+            $transport,
+            'Coop é1',
+        );
+
+        $client->cancel(AccessKeyTest::NUMERIC_KEY, 'Cancelamento a pedido do tomador');
+
+        self::assertStringContainsString('<verAplic>Coop é1</verAplic>', $this->sentEventXml($transport));
+    }
+
     public function testRejectsApplicationVersionOutsideTheXsdLength(): void
     {
         $this->expectException(\InvalidArgumentException::class);

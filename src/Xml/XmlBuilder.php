@@ -10,6 +10,7 @@ namespace LibreCodeCoop\NfsePHP\Xml;
 use LibreCodeCoop\NfsePHP\Config\EnvironmentConfig;
 use LibreCodeCoop\NfsePHP\Domain\OfficialDomainCatalog;
 use LibreCodeCoop\NfsePHP\Dto\DpsData;
+use LibreCodeCoop\NfsePHP\Support\AccessKey;
 use LibreCodeCoop\NfsePHP\Support\DpsIdentifier;
 
 /**
@@ -96,7 +97,7 @@ class XmlBuilder
         $infDps->appendChild($doc->createElement('cLocEmi', $dps->municipioIbge));
 
         if ($dps->substituicao !== null) {
-            $infDps->appendChild($this->buildSubstitution($doc, $dps));
+            $infDps->appendChild($this->buildSubstitution($doc, $dps, $schemaRelease));
         }
 
         $prest = $doc->createElement('prest');
@@ -140,13 +141,21 @@ class XmlBuilder
         return $doc->saveXML() ?: '';
     }
 
-    private function buildSubstitution(\DOMDocument $doc, DpsData $dps): \DOMElement
+    private function buildSubstitution(\DOMDocument $doc, DpsData $dps, string $schemaRelease): \DOMElement
     {
         $substitution = $dps->substituicao;
 
         if ($substitution === null) {
             throw new \LogicException('Substitution data is required.');
         }
+
+        // SubstitutionData accepts the key of any supported layout; the DPS
+        // must carry one that matches TSChaveNFSe of the release it is built for.
+        AccessKey::assertValid(
+            $substitution->chaveNfseSubstituida,
+            'Substituted NFS-e access key (chSubstda) for schema release ' . $schemaRelease,
+            $schemaRelease,
+        );
 
         $subst = $doc->createElement('subst');
         $subst->appendChild($doc->createElement('chSubstda', $substitution->chaveNfseSubstituida));

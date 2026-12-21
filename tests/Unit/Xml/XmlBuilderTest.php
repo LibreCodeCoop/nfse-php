@@ -7,6 +7,7 @@ declare(strict_types=1);
 
 namespace LibreCodeCoop\NfsePHP\Tests\Unit\Xml;
 
+use LibreCodeCoop\NfsePHP\Config\EnvironmentConfig;
 use LibreCodeCoop\NfsePHP\Dto\DeductionDocumentData;
 use LibreCodeCoop\NfsePHP\Dto\DeductionDocumentReferenceData;
 use LibreCodeCoop\NfsePHP\Dto\DeductionReductionData;
@@ -15,6 +16,7 @@ use LibreCodeCoop\NfsePHP\Dto\DpsData;
 use LibreCodeCoop\NfsePHP\Dto\MunicipalBenefitData;
 use LibreCodeCoop\NfsePHP\Dto\SubstitutionData;
 use LibreCodeCoop\NfsePHP\Tests\TestCase;
+use LibreCodeCoop\NfsePHP\Tests\Unit\Support\AccessKeyTest;
 use LibreCodeCoop\NfsePHP\Xml\XmlBuilder;
 
 /**
@@ -259,6 +261,22 @@ class XmlBuilderTest extends TestCase
             . '</chSubstda><cMotivo>99</cMotivo><xMotivo>Correcao dos dados fiscais da nota original.</xMotivo></subst><prest>',
             $normalized,
         );
+    }
+
+    public function testBuildDpsRefusesAnAlphanumericSubstitutedKeyForTheProductionRelease(): void
+    {
+        $dps = $this->makeDps(
+            substituicao: new SubstitutionData(
+                chaveNfseSubstituida: AccessKeyTest::ALPHANUMERIC_KEY,
+                codigoMotivo: '99',
+                descricaoMotivo: 'Correcao dos dados fiscais da nota original.',
+            ),
+        );
+
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('chSubstda');
+
+        $this->builder->buildDps($dps, EnvironmentConfig::SCHEMA_RELEASE_PRODUCTION_20260209);
     }
 
     public function testBuildDpsOmitsSubstitutionGroupForOrdinaryIssuance(): void

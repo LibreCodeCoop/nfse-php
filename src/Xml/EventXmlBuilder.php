@@ -88,13 +88,18 @@ final class EventXmlBuilder
         return $doc->saveXML($doc->documentElement) ?: '';
     }
 
-    /** TSVerAplic: 1 to 20 characters. */
+    /**
+     * TSVerAplic: TSString (U+0021-U+00FF at both ends, U+0020-U+00FF inside)
+     * with 1 to 20 characters.
+     */
     public static function assertApplicationVersion(string $versaoAplicativo): void
     {
         $length = preg_match_all('/./us', $versaoAplicativo);
-        if ($length === false || $length < 1 || $length > 20 || trim($versaoAplicativo) !== $versaoAplicativo) {
+        $tsString = preg_match('/^(?:[\x{21}-\x{FF}][\x{20}-\x{FF}]*[\x{21}-\x{FF}]|[\x{21}-\x{FF}])$/Du', $versaoAplicativo);
+        if ($length === false || $length < 1 || $length > 20 || $tsString !== 1) {
             throw new \InvalidArgumentException(
-                'Application version (verAplic) must contain between 1 and 20 characters without surrounding spaces.',
+                'Application version (verAplic) must contain between 1 and 20 characters (U+0020-U+00FF, '
+                . 'no surrounding spaces).',
             );
         }
     }
