@@ -868,10 +868,11 @@ class XmlBuilder
             $tribFed->appendChild($piscofins);
         }
 
+        // TCTribFederal sequence of the DPS XSDs (1.01 and 1.02): vRetCP, vRetIRRF, vRetCSLL.
         foreach ([
+            'vRetCP' => $dps->federalValorCp,
             'vRetIRRF' => $dps->federalValorIrrf,
             'vRetCSLL' => $dps->federalValorCsll,
-            'vRetCP' => $dps->federalValorCp,
         ] as $tag => $value) {
             if ($this->hasNonZeroDecimalValue($value)) {
                 $tribFed->appendChild($doc->createElement($tag, $value));

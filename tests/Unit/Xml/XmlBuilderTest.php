@@ -551,6 +551,20 @@ class XmlBuilderTest extends TestCase
         self::assertStringContainsString('<vRetCP>5.00</vRetCP>', $xml);
     }
 
+    public function testBuildDpsWritesFederalRetentionsInXsdSequence(): void
+    {
+        $xml = $this->builder->buildDps($this->makeDps(
+            federalValorIrrf: '15.00',
+            federalValorCsll: '10.00',
+            federalValorCp: '5.00',
+        ));
+
+        self::assertMatchesRegularExpression(
+            '#<tribFed>\\s*<vRetCP>5\\.00</vRetCP>\\s*<vRetIRRF>15\\.00</vRetIRRF>\\s*<vRetCSLL>10\\.00</vRetCSLL>\\s*</tribFed>#',
+            $xml,
+        );
+    }
+
     public function testBuildDpsKeepsConsolidatedPisCofinsRetentionsWhenCsllItselfIsNotRetained(): void
     {
         $xml = $this->builder->buildDps($this->makeDps(
