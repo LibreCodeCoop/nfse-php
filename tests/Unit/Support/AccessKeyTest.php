@@ -10,6 +10,7 @@ namespace LibreCodeCoop\NfsePHP\Tests\Unit\Support;
 use LibreCodeCoop\NfsePHP\Config\EnvironmentConfig;
 use LibreCodeCoop\NfsePHP\Support\AccessKey;
 use LibreCodeCoop\NfsePHP\Tests\TestCase;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * @covers \LibreCodeCoop\NfsePHP\Support\AccessKey
@@ -20,9 +21,7 @@ final class AccessKeyTest extends TestCase
     public const ALPHANUMERIC_KEY = '35503081212ABC345DEF6780000000000001262612345A1B23';
     public const NUMERIC_KEY = '35503081206169966000133000000000023726079719343785';
 
-    /**
-     * @dataProvider vendoredSchemas
-     */
+    #[DataProvider('vendoredSchemas')]
     public function testPatternsMatchVendoredXsd(string $release, string $directory, string $file): void
     {
         $xsd = (string) file_get_contents(
@@ -77,9 +76,7 @@ final class AccessKeyTest extends TestCase
         ));
     }
 
-    /**
-     * @dataProvider malformedKeys
-     */
+    #[DataProvider('malformedKeys')]
     public function testRejectsMalformedKeys(string $key): void
     {
         self::assertFalse(AccessKey::isValid($key));

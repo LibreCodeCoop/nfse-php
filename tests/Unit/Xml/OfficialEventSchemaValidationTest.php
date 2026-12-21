@@ -7,13 +7,18 @@ declare(strict_types=1);
 
 namespace LibreCodeCoop\NfsePHP\Tests\Unit\Xml;
 
+use LibreCodeCoop\NfsePHP\Config\EnvironmentConfig;
 use LibreCodeCoop\NfsePHP\Tests\TestCase;
+use LibreCodeCoop\NfsePHP\Tests\Unit\Support\AccessKeyTest;
 use LibreCodeCoop\NfsePHP\Xml\EventSchemaValidator;
+use LibreCodeCoop\NfsePHP\Xml\EventXmlBuilder;
+use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
- * Contract tests against the official Sistema Nacional NFS-e event v1.01 XSD.
+ * Contract tests against the official Sistema Nacional NFS-e event XSDs.
  *
  * @covers \LibreCodeCoop\NfsePHP\Xml\EventSchemaValidator
+ * @covers \LibreCodeCoop\NfsePHP\Xml\EventXmlBuilder
  */
 final class OfficialEventSchemaValidationTest extends TestCase
 {
@@ -29,6 +34,80 @@ final class OfficialEventSchemaValidationTest extends TestCase
     public function testCancellationRequestMatchesOfficialSchema(): void
     {
         self::assertSame([], $this->validator->validate($this->cancellationXml()));
+    }
+
+    #[DataProvider('releases')]
+    public function testBuiltCancellationMatchesEachReleaseSchema(string $release, string $version, string $key): void
+    {
+        $builder = new EventXmlBuilder($release, 'nfse-php-test');
+        $xml = $builder->buildCancellation(
+            $key,
+            '11222333000181',
+            '1',
+            'Erro de emissao confirmado pelo prestador',
+            2,
+            new \DateTimeImmutable('2026-12-21T12:00:00-03:00'),
+        );
+
+        self::assertSame($version, $builder->layoutVersion());
+        self::assertStringContainsString('versao="' . $version . '"', $xml);
+        self::assertStringContainsString('<dhEvento>2026-12-21T12:00:00-03:00</dhEvento>', $xml);
+        self::assertSame([], (new EventSchemaValidator(schemaRelease: $release))->validate($xml));
+    }
+
+    /**
+     * @return array<string, array{string, string, string}>
+     */
+    public static function releases(): array
+    {
+        return [
+            'production 1.01' => [
+                EnvironmentConfig::SCHEMA_RELEASE_PRODUCTION_20260209, '1.01', AccessKeyTest::NUMERIC_KEY,
+            ],
+            'restricted 2026-10-20 1.01' => [
+                EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261020, '1.01', AccessKeyTest::NUMERIC_KEY,
+            ],
+            'restricted 2026-12-08 1.02 numeric key' => [
+                EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208, '1.02', AccessKeyTest::NUMERIC_KEY,
+            ],
+            'restricted 2026-12-08 1.02 alphanumeric key' => [
+                EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208, '1.02', AccessKeyTest::ALPHANUMERIC_KEY,
+            ],
+        ];
+    }
+
+    public function testLayout102SchemaRejectsVersion101Request(): void
+    {
+        $validator = new EventSchemaValidator(
+            schemaRelease: EnvironmentConfig::SCHEMA_RELEASE_RESTRICTED_20261208,
+        );
+
+        self::assertNotSame([], $validator->validate($this->cancellationXml()));
+        self::assertSame([], $validator->validate(
+            str_replace('versao="1.01"', 'versao="1.02"', $this->cancellationXml()),
+        ));
+    }
+
+    public function testProductionSchemaRejectsAlphanumericAccessKey(): void
+    {
+        $xml = str_replace(str_repeat('1', 50), AccessKeyTest::ALPHANUMERIC_KEY, $this->cancellationXml());
+
+        self::assertNotSame([], $this->validator->validate($xml));
+    }
+
+    public function testValidatorRejectsVersionThatDoesNotMatchRelease(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->expectExceptionMessage('does not match the selected release');
+
+        new EventSchemaValidator(schemaVersion: '1.02');
+    }
+
+    public function testBuilderRejectsUnknownEnvironment(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+
+        (new EventXmlBuilder())->buildCancellation(AccessKeyTest::NUMERIC_KEY, '11222333000181', '1', 'Motivo suficiente aqui', 3);
     }
 
     public function testValidatorRejectsUnsupportedSchemaVersionExplicitly(): void
