@@ -23,6 +23,10 @@ final class NfseSchemaValidator
     /** @return list<string> */
     public function validate(string $xml): array
     {
+        if ($xml === '') {
+            return ['XML is empty.'];
+        }
+
         $previous = libxml_use_internal_errors(true);
         libxml_clear_errors();
         try {

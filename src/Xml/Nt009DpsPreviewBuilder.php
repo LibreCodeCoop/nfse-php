@@ -37,7 +37,7 @@ final class Nt009DpsPreviewBuilder
         $document = new \DOMDocument();
         $document->preserveWhiteSpace = false;
         $document->formatOutput = true;
-        if (!$document->loadXML($xml, LIBXML_NONET)) {
+        if ($xml === '' || !$document->loadXML($xml, LIBXML_NONET)) {
             throw new \LogicException('Legacy builder produced invalid XML');
         }
         $infDps = $document->getElementsByTagName('infDPS')->item(0);

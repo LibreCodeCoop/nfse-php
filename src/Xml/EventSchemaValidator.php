@@ -63,6 +63,10 @@ final class EventSchemaValidator
      */
     public function validate(string $xml): array
     {
+        if ($xml === '') {
+            return ['XML is empty.'];
+        }
+
         $previousUseErrors = libxml_use_internal_errors(true);
         libxml_clear_errors();
 

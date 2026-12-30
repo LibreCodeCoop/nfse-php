@@ -190,7 +190,12 @@ class DpsSigner implements XmlSignerInterface
         $doc = new \DOMDocument('1.0', 'UTF-8');
         $doc->preserveWhiteSpace = false;
 
-        if (!$doc->loadXML($xml, LIBXML_NONET)) {
+        if ($xml === '' || !$doc->loadXML($xml, LIBXML_NONET)) {
+            throw new PfxImportException('Cannot parse XML for signing');
+        }
+
+        $root = $doc->documentElement;
+        if ($root === null) {
             throw new PfxImportException('Cannot parse XML for signing');
         }
 
@@ -209,7 +214,7 @@ class DpsSigner implements XmlSignerInterface
 
         // 2. Build Signature element
         $sig = $doc->createElementNS($dsNs, 'Signature');
-        $doc->documentElement->appendChild($sig);
+        $root->appendChild($sig);
 
         // 2a. SignedInfo
         $signedInfo = $doc->createElementNS($dsNs, 'SignedInfo');
