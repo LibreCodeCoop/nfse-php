@@ -82,4 +82,13 @@ final class SourceVerifierTest extends TestCase
             static fn (string $url): string => '<html>service unavailable</html>'
         );
     }
+
+    public function testRequestsTheBytesOfPublishedFilesOnly(): void
+    {
+        $base = 'https://www.gov.br/nfse/pt-br/biblioteca';
+        foreach (['a.xlsx', 'schemas.zip', 'guide.pdf', 'A.XLSX'] as $file) {
+            self::assertSame("{$base}/{$file}/@@download/file", SourceVerifier::downloadUrl("{$base}/{$file}"));
+        }
+        self::assertSame($base, SourceVerifier::downloadUrl($base));
+    }
 }
