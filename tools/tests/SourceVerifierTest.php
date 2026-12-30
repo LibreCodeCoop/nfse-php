@@ -89,6 +89,9 @@ final class SourceVerifierTest extends TestCase
         foreach (['a.xlsx', 'schemas.zip', 'guide.pdf', 'A.XLSX'] as $file) {
             self::assertSame("{$base}/{$file}/@@download/file", SourceVerifier::downloadUrl("{$base}/{$file}"));
         }
+        self::assertSame("{$base}/a.xlsx/@@download/file#details", SourceVerifier::downloadUrl("{$base}/a.xlsx#details"));
+        self::assertSame("{$base}/a.pdf/@@download/file?v=2", SourceVerifier::downloadUrl("{$base}/a.pdf?v=2"));
         self::assertSame($base, SourceVerifier::downloadUrl($base));
+        self::assertSame("{$base}?file=a.pdf", SourceVerifier::downloadUrl("{$base}?file=a.pdf"));
     }
 }

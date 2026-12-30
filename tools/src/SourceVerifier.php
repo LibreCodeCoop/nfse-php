@@ -98,7 +98,7 @@ final class SourceVerifier
      */
     public static function downloadUrl(string $url): string
     {
-        return preg_match('/\.(?:xlsx|zip|pdf)$/Di', $url) === 1 ? $url . '/@@download/file' : $url;
+        return preg_replace('~^([^?#]+\.(?:xlsx|zip|pdf))(?=[?#]|$)~Di', '$1/@@download/file', $url) ?? $url;
     }
 
     public static function fetchOfficial(string $url): string
