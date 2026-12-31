@@ -39,4 +39,33 @@ final class PortalIndexDiscoveryTest extends TestCase
             unlink($manifest);
         }
     }
+
+    public function testFollowsDatedPackagesBehindDownloadLinks(): void
+    {
+        $manifest = tempnam(sys_get_temp_dir(), 'nfse-index-');
+        self::assertIsString($manifest);
+        try {
+            $base = '/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita';
+            file_put_contents($manifest, json_encode([
+                'sources' => [[
+                    'id' => 'xsd-restricted',
+                    'index_url' => 'https://www.gov.br' . $base,
+                    'url' => "https://www.gov.br{$base}/esquemas-xsd-producao-restrita-20261208.zip",
+                    'file_pattern' => 'esquemas-xsd-producao-restrita',
+                ]],
+            ], JSON_THROW_ON_ERROR));
+            $html = '<html>';
+            foreach (['20261020', '20261208', '20270115'] as $date) {
+                $html .= "<a href=\"{$base}/esquemas-xsd-producao-restrita-{$date}.zip/@@download/file\">{$date}</a>";
+            }
+            $discovered = (new PortalIndexDiscovery())->findNewer(
+                $manifest,
+                static fn (string $url): string => $html . '</html>'
+            );
+            self::assertCount(1, $discovered);
+            self::assertStringEndsWith('-20270115.zip', $discovered[0]['url']);
+        } finally {
+            unlink($manifest);
+        }
+    }
 }
