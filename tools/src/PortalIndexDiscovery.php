@@ -92,7 +92,7 @@ final class PortalIndexDiscovery
                     $href = 'https://www.gov.br' . $href;
                 }
                 // Plone may expose a download link and a /view preview of the same resource.
-                $href = preg_replace('~/view$~i', '', $href) ?? $href;
+                $href = preg_replace('~/(?:view|@@download/file)$~i', '', $href) ?? $href;
                 $urls[$href] = true;
             }
 
@@ -115,9 +115,14 @@ final class PortalIndexDiscovery
     private static function versionFromUrl(string $url): ?string
     {
         $path = parse_url($url, PHP_URL_PATH);
-        if (!is_string($path)
-            || preg_match('/[-_]v([0-9]+)[-_]([0-9]+)(?:[-_]([0-9]+))?/i', basename($path), $matches) !== 1) {
+        if (!is_string($path)) {
             return null;
+        }
+        if (preg_match('/[-_]v([0-9]+)[-_]([0-9]+)(?:[-_]([0-9]+))?/i', basename($path), $matches) !== 1) {
+            // Restricted-production schema packages carry only a publication date.
+            return preg_match('/[-_](20[0-9]{6})\.[a-z]+$/Di', basename($path), $date) === 1
+                ? '0.0.' . $date[1]
+                : null;
         }
 
         return implode('.', [(int) $matches[1], (int) $matches[2], (int) ($matches[3] ?? 0)]);

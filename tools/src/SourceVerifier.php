@@ -92,6 +92,15 @@ final class SourceVerifier
         return $results;
     }
 
+    /**
+     * The portal answers a file address with an HTML page about the file.
+     * The bytes are served from a separate address; index pages stay as they are.
+     */
+    public static function downloadUrl(string $url): string
+    {
+        return preg_replace('~^([^?#]+\.(?:xlsx|zip|pdf))(?=[?#]|$)~Di', '$1/@@download/file', $url) ?? $url;
+    }
+
     public static function fetchOfficial(string $url): string
     {
         $context = stream_context_create([
@@ -102,7 +111,7 @@ final class SourceVerifier
                 'header' => "User-Agent: nfse-php-source-monitor/1.0\r\nAccept: application/octet-stream\r\n",
             ],
         ]);
-        $content = @file_get_contents($url, false, $context, 0, self::MAX_SOURCE_BYTES);
+        $content = @file_get_contents(self::downloadUrl($url), false, $context, 0, self::MAX_SOURCE_BYTES);
         if ($content === false) {
             throw new \RuntimeException('Official source unavailable: ' . $url);
         }

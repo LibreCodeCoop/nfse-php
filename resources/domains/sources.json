@@ -73,14 +73,14 @@
       "file_pattern": "nfse[-_]esquemas[_-]xsd"
     },
     {
-      "id": "xsd-restricted-20261020",
-      "version": "NFSe-ESQUEMAS_XSD-PRODREST-v1.01-20261020",
+      "id": "xsd-restricted-20261208",
+      "version": "NFSe-ESQUEMAS_XSD-PRODREST-v1.02-20261208",
       "environment": "restricted-production",
       "type": "zip",
-      "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/esquemas_prod_restrita_20261020.zip",
-      "observed_sha256": "25fdcecc651a67a216496ab10d7566631e6ed10f721e37d62c7845dadb0ea267",
+      "url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita/esquemas-xsd-producao-restrita-20261208.zip",
+      "observed_sha256": "1674752917cda3f7d7ba318c4550e2dd9a1c5af93009680f24f42616db4529e3",
       "index_url": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/producao-restrita",
-      "file_pattern": "esquemas[_-]prod[_-]restrita"
+      "file_pattern": "esquemas[_-](?:xsd[_-])?prod(?:ucao)?[_-]restrita"
     }
   ],
   "checksum_provenance": "Anexo A, B and C SHA-256 verified by direct downloads from the official NFS-e portal in GitHub Actions on 2026-10-08; Anexo VI and VII observed on 2026-10-05 independently and verified against direct official downloads on 2026-10-08. These are not government-issued digital signatures. Original production Annex I v1.01 directly downloaded from www.gov.br/nfse in a GitHub Actions job on 2026-10-08 (Brazil local date) and recorded by observed SHA-256; not a government signature. Production and then-current restricted-production v1.01 XSD ZIP SHA-256 were observed by direct official portal downloads in a GitHub Actions job on 2026-10-08 (Brazil local date). The restricted-production 20260727 download was subsequently replaced by the official 20261020 release; its 10-XSD ZIP SHA-256 was observed from the official source on 2026-11-10. These hashes are not government signatures and do not establish activation in production."
