@@ -26,13 +26,15 @@ final class DecisionNfseBuilder
         $this->validate($data);
 
         $dpsDocument = new \DOMDocument();
-        if (!$dpsDocument->loadXML((new XmlBuilder())->buildDps($data->dps, $schemaRelease), LIBXML_NONET)) {
+        $dpsXml = (new XmlBuilder())->buildDps($data->dps, $schemaRelease);
+        if ($dpsXml === '' || !$dpsDocument->loadXML($dpsXml, LIBXML_NONET)) {
             throw new \RuntimeException('Unable to parse generated DPS.');
         }
 
         $xpath = new \DOMXPath($dpsDocument);
         $xpath->registerNamespace('n', self::NS);
-        $dhEmiNode = $xpath->query('/n:DPS/n:infDPS/n:dhEmi')?->item(0);
+        $dhEmiNodes = $xpath->query('/n:DPS/n:infDPS/n:dhEmi');
+        $dhEmiNode = $dhEmiNodes === false ? null : $dhEmiNodes->item(0);
 
         if (!$dhEmiNode instanceof \DOMNode) {
             throw new \RuntimeException('Generated DPS does not contain dhEmi.');

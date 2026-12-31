@@ -386,7 +386,7 @@ class NfseClient implements NfseClientInterface, CancellationClientInterface, De
         $previous = libxml_use_internal_errors(true);
 
         try {
-            if (!$document->loadXML($eventXml, LIBXML_NONET)) {
+            if ($eventXml === '' || !$document->loadXML($eventXml, LIBXML_NONET)) {
                 throw new \InvalidArgumentException('Event XML must be well formed.');
             }
         } finally {
@@ -566,7 +566,8 @@ class NfseClient implements NfseClientInterface, CancellationClientInterface, De
         $previous = libxml_use_internal_errors(true);
         libxml_clear_errors();
         try {
-            if (!$document->loadXML($xml, LIBXML_NONET)
+            if ($xml === ''
+                || !$document->loadXML($xml, LIBXML_NONET)
                 || $document->doctype !== null
                 || $document->documentElement?->localName !== 'evento') {
                 throw new NetworkException(
@@ -642,7 +643,7 @@ class NfseClient implements NfseClientInterface, CancellationClientInterface, De
 
     private function invoiceNumberFromXml(?string $xml): string
     {
-        if ($xml === null || trim($xml) === '') {
+        if ($xml === null || $xml === '' || trim($xml) === '') {
             return '';
         }
 

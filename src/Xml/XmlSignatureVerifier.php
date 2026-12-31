@@ -24,7 +24,7 @@ final class XmlSignatureVerifier
 
         $previous = libxml_use_internal_errors(true);
         try {
-            if (!$doc->loadXML($xml, LIBXML_NONET)) {
+            if ($xml === '' || !$doc->loadXML($xml, LIBXML_NONET)) {
                 return false;
             }
         } finally {
@@ -206,9 +206,7 @@ final class XmlSignatureVerifier
         if ($signatures !== false) {
             $toRemove = [];
             foreach ($signatures as $signature) {
-                if ($signature instanceof \DOMNode) {
-                    $toRemove[] = $signature;
-                }
+                $toRemove[] = $signature;
             }
 
             foreach ($toRemove as $signature) {

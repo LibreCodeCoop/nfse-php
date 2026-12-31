@@ -140,7 +140,7 @@ final class CertificateTrustValidator
         $previous = libxml_use_internal_errors(true);
 
         try {
-            if (!$document->loadXML($xml, LIBXML_NONET)) {
+            if ($xml === '' || !$document->loadXML($xml, LIBXML_NONET)) {
                 return null;
             }
         } finally {
@@ -151,9 +151,8 @@ final class CertificateTrustValidator
         $xpath = new \DOMXPath($document);
         $xpath->registerNamespace('ds', self::DS_NS);
 
-        $certificateNode = $xpath
-            ->query('//ds:Signature/ds:KeyInfo/ds:X509Data/ds:X509Certificate')
-            ?->item(0);
+        $certificateNodes = $xpath->query('//ds:Signature/ds:KeyInfo/ds:X509Data/ds:X509Certificate');
+        $certificateNode = $certificateNodes === false ? null : $certificateNodes->item(0);
 
         if (!$certificateNode instanceof \DOMElement) {
             return null;
