@@ -20,6 +20,9 @@
         "test": "vendor/bin/phpunit -c phpunit.xml"
     },
     "config": {
-        "sort-packages": true
+        "sort-packages": true,
+        "platform": {
+            "php": "8.2"
+        }
     }
 }
