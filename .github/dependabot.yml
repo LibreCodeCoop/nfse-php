@@ -10,7 +10,9 @@ multi-ecosystem-groups:
 
 updates:
   - package-ecosystem: "composer"
-    directory: "/"
+    directories:
+      - /
+      - /vendor-bin/domains
     patterns: ["*"]
     multi-ecosystem-group: all-dependencies
 
